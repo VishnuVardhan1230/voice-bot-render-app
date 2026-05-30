@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vishnu AI Voice Bot</title>
+<style>
+body{font-family:Arial;margin:40px;max-width:900px}
+button{padding:10px 20px;margin:5px}
+#chat{border:1px solid #ccc;padding:15px;height:400px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>Vishnu AI Voice Bot</h1>
+<p>Click Start Recording and ask a question.</p>
+
+<button onclick="startListening()">🎤 Start Recording</button>
+
+<div id="chat"></div>
+
+<script>
+const chat=document.getElementById("chat");
+
+function addMessage(sender,text){
+ chat.innerHTML += "<p><b>"+sender+":</b> "+text+"</p>";
+ chat.scrollTop = chat.scrollHeight;
+}
+
+function speak(text){
+ const utterance = new SpeechSynthesisUtterance(text);
+ speechSynthesis.speak(utterance);
+}
+
+function startListening(){
+ const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+   alert("Speech Recognition not supported in this browser.");
+   return;
+ }
+
+ const recognition = new SpeechRecognition();
+ recognition.lang='en-US';
+
+ recognition.start();
+
+ recognition.onresult = async function(event){
+   const transcript = event.results[0][0].transcript;
+
+   addMessage("You", transcript);
+
+   const response = await fetch('/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:transcript})
+   });
+
+   const data = await response.json();
+
+   addMessage("Bot", data.reply);
+   speak(data.reply);
+ };
+}
+</script>
+</body>
+</html>
